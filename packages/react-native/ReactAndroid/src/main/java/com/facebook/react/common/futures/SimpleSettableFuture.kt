@@ -52,12 +52,13 @@ internal class SimpleSettableFuture<T> : Future<T> {
   override fun isDone(): Boolean = readyLatch.count == 0L
 
   @Throws(InterruptedException::class, ExecutionException::class)
-  override fun get(): T? {
+  override fun get(): T & Any {
     readyLatch.await()
     if (exception != null) {
       throw ExecutionException(exception)
     }
     return result
+        ?: throw IllegalStateException("SimpleSettableFuture does not support null results")
   }
 
   /**
@@ -68,7 +69,7 @@ internal class SimpleSettableFuture<T> : Future<T> {
    * the 1% of cases where you actually want to handle that.
    */
   @Throws(InterruptedException::class, ExecutionException::class, TimeoutException::class)
-  override fun get(timeout: Long, unit: TimeUnit): T? {
+  override fun get(timeout: Long, unit: TimeUnit): T & Any {
     if (!readyLatch.await(timeout, unit)) {
       throw TimeoutException("Timed out waiting for result")
     }
@@ -76,6 +77,7 @@ internal class SimpleSettableFuture<T> : Future<T> {
       throw ExecutionException(exception)
     }
     return result
+        ?: throw IllegalStateException("SimpleSettableFuture does not support null results")
   }
 
   /** Convenience wrapper for [get()] that re-throws get()'s Exceptions as RuntimeExceptions. */
